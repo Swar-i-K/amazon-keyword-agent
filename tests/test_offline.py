@@ -60,7 +60,29 @@ def test_collect_filters_and_dedupes():
     assert "pizza near me" not in ks and "door draft stopper b" not in ks and "best best door draft stopper" not in ks
     assert "door draft stopper for renters" in ks
     assert all(x["search_volume"] == "Not verified" and x["difficulty"] == "Not verified" for x in r)
+    assert all("query_type" in x for x in r)
     assert r[0]["intent"] in ("transactional", "commercial")           # money intents first
+
+
+def test_buying_and_problem_solving_classification():
+    assert kw.classify_query_type("which door draft stopper should i buy") == "buying_question"
+    assert kw.classify_query_type("door draft stopper buying guide") == "buying_question"
+    assert kw.classify_query_type("how to stop a draft under a door") == "problem_solving"
+    assert kw.classify_query_type("how to install door draft stopper") == "problem_solving"
+
+
+def test_collect_always_probes_buyer_and_problem_queries():
+    calls = []
+    original = kw.autocomplete
+    kw.autocomplete = lambda q, source="google", stats=None, timeout=10: calls.append(q) or []
+    try:
+        kw.collect(SEEDS, max_total=90, depth=1, pause=0, sources=["google"])
+    finally:
+        kw.autocomplete = original
+    assert "which door draft stopper should i buy" in calls
+    assert "what to look for in door draft stopper" in calls
+    assert "how to fix door draft stopper" in calls
+    assert "why is my door draft stopper not working" in calls
 
 
 def test_intent_and_stemming():

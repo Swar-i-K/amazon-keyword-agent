@@ -141,12 +141,12 @@ def classify_intent(kw: str) -> str:
 
 def classify_query_type(keyword: str) -> str:
     """Separate buyer questions from practical problem-solving searches."""
-    k = re.sub(r"\\s+", " ", keyword.lower()).strip()
-    if re.search(r"\\b(which|what)\\b.*\\b(buy|choose|purchase)\\b|\\b(buying guide|worth buying|worth it|reviews?|best .* for)\\b", k):
+    k = re.sub(r"\s+", " ", keyword.lower()).strip()
+    if re.search(r"\b(which|what)\b.*\b(buy|choose|purchase)\b|\b(what to look for|buying guide|worth buying|worth it|reviews?|best .* for)\b", k):
         return "buying_question"
-    if re.search(r"\\b(how to|how do i|how can i|why does|why is|what causes)\\b.*\\b(stop|fix|solve|prevent|keep|install|use|remove|repair|work|move|stay|seal|block|clean)\\b", k) or re.search(r"\\b(fix|solve|prevent|stop|keep .* from|not working|does not work)\\b", k):
+    if re.search(r"\b(how to|how do i|how can i|why does|why is|what causes)\b.*\b(stop|fix|solve|prevent|keep|install|use|remove|repair|work|move|stay|seal|block|clean)\b", k) or re.search(r"\b(fix|solve|prevent|stop|keep .* from|not working|does not work)\b", k):
         return "problem_solving"
-    if re.search(r"\\b(how to choose|which .* should i buy|what should i buy)\\b", k):
+    if re.search(r"\b(how to choose|which .* should i buy|what should i buy)\b", k):
         return "buying_question"
     return "other"
 

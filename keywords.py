@@ -138,6 +138,35 @@ def classify_intent(kw: str) -> str:
     return "unclear"
 
 
+
+def classify_query_type(keyword: str) -> str:
+    """Separate buyer questions from practical problem-solving searches."""
+    k = re.sub(r"\\s+", " ", keyword.lower()).strip()
+    if re.search(r"\\b(which|what)\\b.*\\b(buy|choose|purchase)\\b|\\b(buying guide|worth buying|worth it|reviews?|best .* for)\\b", k):
+        return "buying_question"
+    if re.search(r"\\b(how to|how do i|how can i|why does|why is|what causes)\\b.*\\b(stop|fix|solve|prevent|keep|install|use|remove|repair|work|move|stay|seal|block|clean)\\b", k) or re.search(r"\\b(fix|solve|prevent|stop|keep .* from|not working|does not work)\\b", k):
+        return "problem_solving"
+    if re.search(r"\\b(how to choose|which .* should i buy|what should i buy)\\b", k):
+        return "buying_question"
+    return "other"
+
+
+BUYING_QUESTION_TEMPLATES = (
+    "which {seed} should i buy",
+    "what to look for in {seed}",
+    "{seed} buying guide",
+    "is {seed} worth it",
+    "best {seed} for",
+)
+PROBLEM_SOLVING_TEMPLATES = (
+    "how to install {seed}",
+    "how to use {seed}",
+    "how to fix {seed}",
+    "how to stop {seed} from moving",
+    "why is my {seed} not working",
+    "how to choose {seed}",
+)
+
 def stem(w: str) -> str:
     w = w.lower()
     if len(w) > 4 and w.endswith("ies"):
@@ -188,7 +217,7 @@ def collect(seeds: list, max_total: int = 90, depth: int = 2, depth2_seeds: int 
         k = re.sub(r"\s+", " ", k.strip().lower())
         if k and k not in seen and (trust or _good(k, seed_words)) and len(rows) < max_total * 4:
             seen.add(k)
-            rows.append({"keyword": k, "intent": classify_intent(k), "source": src,
+            rows.append({"keyword": k, "intent": classify_intent(k), "query_type": classify_query_type(k), "source": src,
                          "search_volume": "Not verified", "difficulty": "Not verified"})
             return True
         return False
@@ -200,8 +229,14 @@ def collect(seeds: list, max_total: int = 90, depth: int = 2, depth2_seeds: int 
     for src in sources:
         found = []
         for seed in seeds:
-            queries = [seed] + [f"{p} {seed}" for p in PREFIXES] + [f"{seed} {m}" for m in SUFFIXES] \
-                + [f"{seed} {c}" for c in string.ascii_lowercase]
+            # Always probe both buyer-decision questions and practical problem-solving queries.
+            # These are searched on every configured engine; only returned suggestions become keywords.
+            buying_queries = [t.format(seed=seed) for t in BUYING_QUESTION_TEMPLATES]
+            problem_queries = [t.format(seed=seed) for t in PROBLEM_SOLVING_TEMPLATES]
+            queries = (buying_queries + problem_queries + [seed]
+                       + [f"{p} {seed}" for p in PREFIXES]
+                       + [f"{seed} {m}" for m in SUFFIXES]
+                       + [f"{seed} {c}" for c in string.ascii_lowercase])
             for q in queries:
                 if stats.s[src]["disabled"]:
                     break

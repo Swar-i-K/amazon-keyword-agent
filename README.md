@@ -4,8 +4,9 @@ Turns one or two seed phrases into a **keyword-to-article plan**: which keyword 
 covered yet, and what to publish first. Free: Google autocomplete + Google Trends + Groq. No paid SEO tool.
 
 ## What it does
-1. Expands each seed with the free suggestion boxes of **Google, Bing, DuckDuckGo and Amazon** (question words, "for / vs / without / with", A-Z,
-   then a second pass on the best finds). If one engine blocks the run, the others still work; a blocked engine is given up after 4 failed
+1. Expands each seed with the free suggestion boxes of **Google, Bing, DuckDuckGo and Amazon**. Every run explicitly probes **buying questions**
+   (which should I buy, what to look for, buying guide, worth it) and **problem-solving queries** (how to install, use, fix, stop, or troubleshoot),
+   plus question words, "for / vs / without / with", A-Z and a second pass on the best finds. The report separates these two query groups. If one engine blocks the run, the others still work; a blocked engine is given up after 4 failed
    requests and the log says why (for example `HTTP 429`).
 2. Groups the keywords into clusters. **One cluster = one article = one primary keyword**, so your articles stop competing with each other.
    (Groq groups by meaning and Python validates it; with no API key a rule-based fallback groups by the most common modifier word.)

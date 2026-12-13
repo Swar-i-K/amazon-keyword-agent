@@ -87,11 +87,17 @@ def build_report(ctx: dict) -> str:
         out += ["", "**Overlap inside this plan** (these clusters have the same angle; write ONE article):"]
         out += [f"- {a} and {b}" for a, b in ctx["overlaps"]]
 
+    buying = [r["keyword"] for r in ctx["rows"] if r.get("query_type") == "buying_question"]
+    solving = [r["keyword"] for r in ctx["rows"] if r.get("query_type") == "problem_solving"]
+    out += ["", "## 5. Buying questions (purchase-decision searches)", ""]
+    out += [f"- {q}" for q in buying[:20]] if buying else ["- No buying-question suggestions returned by the search sources. Review the seed or add manual queries."]
+    out += ["", "## 6. Problem-solving queries (pain-point searches)", ""]
+    out += [f"- {q}" for q in solving[:20]] if solving else ["- No problem-solving suggestions returned by the search sources. Review the seed or add manual queries."]
     qs = question_keywords(ctx["rows"])
     if qs:
-        out += ["", "## 5. Question searches (FAQ ideas)", "", *[f"- {q}" for q in qs]]
+        out += ["", "## 7. Other question searches (additional FAQ ideas)", "", *[f"- {q}" for q in qs]]
 
-    out += ["", "## 6. Next steps",
+    out += ["", "## 8. Next steps",
             f"1. Take the top row of {_where('Research Queue', 'research_queue.csv', ctx['cfg'])} into the **research agent**: its `search_terms` go in the workflow's search_terms box "
             "(and `seed_keywords` in its config.yaml), then run the article agent on the products it finds.",
             f"2. Copy {_where('Keywords', 'keywords.csv', ctx['cfg'])} into the **SEO agent** repo so it draws secondary keywords from this plan.",
@@ -112,7 +118,7 @@ def write_all(base: Path, ctx: dict) -> dict:
     for p in plan:
         for k in p["cluster"]["keywords"]:
             member[k] = (p["cluster"]["name"], "primary" if k == p["cluster"]["primary"] else "supporting")
-    kw_headers = ["keyword", "intent", "source", "search_volume", "difficulty", "cluster", "role"]
+    kw_headers = ["keyword", "intent", "query_type", "source", "search_volume", "difficulty", "cluster", "role"]
     kw_rows = []
     for r in sorted(rows, key=lambda r: (member.get(r["keyword"], ("~", ""))[1] != "primary", r["keyword"])):
         c, role = member.get(r["keyword"], ("", ""))

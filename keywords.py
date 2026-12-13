@@ -142,7 +142,7 @@ def classify_intent(kw: str) -> str:
 def classify_query_type(keyword: str) -> str:
     """Separate buyer questions from practical problem-solving searches."""
     k = re.sub(r"\s+", " ", keyword.lower()).strip()
-    if re.search(r"\b(which|what)\b.*\b(buy|choose|purchase)\b|\b(what to look for|buying guide|worth buying|worth it|reviews?|best .* for)\b", k):
+    if re.search(r"\b(which|what)\b.*\b(buy|choose|purchase)\b|\b(what to look for|buying guide|worth buying|worth it|reviews?|best|top|versus|compare|comparison|alternative)\b", k):
         return "buying_question"
     if re.search(r"\b(how to|how do i|how can i|why does|why is|what causes)\b.*\b(stop|fix|solve|prevent|keep|install|use|remove|repair|work|move|stay|seal|block|clean)\b", k) or re.search(r"\b(fix|solve|prevent|stop|keep .* from|not working|does not work)\b", k):
         return "problem_solving"
@@ -252,7 +252,17 @@ def collect(seeds: list, max_total: int = 90, depth: int = 2, depth2_seeds: int 
                 time.sleep(pause)
 
     rows.sort(key=lambda r: (order[r["intent"]], len(r["keyword"].split()), r["keyword"]))
-    return rows[:max_total], stats
+    # Reserve space for both mandatory research angles so a large batch of commercial
+    # suggestions cannot crowd all practical problem-solving queries out of the final list.
+    selected, selected_keys = [], set()
+    reserve = max(1, max_total // 5)
+    for query_type in ("buying_question", "problem_solving"):
+        group = [r for r in rows if r["query_type"] == query_type][:reserve]
+        selected.extend(group)
+        selected_keys.update(r["keyword"] for r in group)
+    selected.extend(r for r in rows if r["keyword"] not in selected_keys and len(selected) < max_total)
+    selected.sort(key=lambda r: (order[r["intent"]], len(r["keyword"].split()), r["keyword"]))
+    return selected[:max_total], stats
 
 
 def collect_keywords(seeds: list, max_total: int = 90, depth: int = 2, depth2_seeds: int = 12, pause: float = 0.25,

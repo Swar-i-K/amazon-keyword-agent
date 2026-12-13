@@ -67,6 +67,7 @@ def test_collect_filters_and_dedupes():
 def test_buying_and_problem_solving_classification():
     assert kw.classify_query_type("which door draft stopper should i buy") == "buying_question"
     assert kw.classify_query_type("door draft stopper buying guide") == "buying_question"
+    assert kw.classify_query_type("best door draft stopper") == "buying_question"
     assert kw.classify_query_type("how to stop a draft under a door") == "problem_solving"
     assert kw.classify_query_type("how to install door draft stopper") == "problem_solving"
 
@@ -83,6 +84,24 @@ def test_collect_always_probes_buyer_and_problem_queries():
     assert "what to look for in door draft stopper" in calls
     assert "how to fix door draft stopper" in calls
     assert "why is my door draft stopper not working" in calls
+
+
+def test_final_keyword_set_keeps_both_mandatory_query_groups():
+    original = kw.autocomplete
+    def fake(q, source="google", stats=None, timeout=10):
+        if q == "which door draft stopper should i buy":
+            return ["which door draft stopper should i buy"]
+        if q == "how to fix door draft stopper":
+            return ["how to fix a door draft stopper"]
+        return []
+    kw.autocomplete = fake
+    try:
+        result, _ = kw.collect(SEEDS, max_total=5, depth=1, pause=0, sources=["google"])
+    finally:
+        kw.autocomplete = original
+    types = {r["query_type"] for r in result}
+    assert "buying_question" in types
+    assert "problem_solving" in types
 
 
 def test_intent_and_stemming():
